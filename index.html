@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dinner Roulette</title>
+<meta name="claude:search" content="A mobile dinner picker: a big colourful wheel of fortune with a restaurant name in each slice. Tap Spin the wheel and it spins, slows down and lands on tonight's pick. A second Manage restaurants page lets you add and remove the names on the wheel. Like a prize wheel or roulette wheel for deciding where to eat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d7261e,#5c0f0c);--bg2:light-dark(#b81d16,#470b09);
+--ink:#fff;--card:light-dark(#fff,#2a0807);--cardink:light-dark(#2a0b09,#fff3ec);
+--mus:#ffc531;--teal:#0d7f88;--line:light-dark(#f0d9d4,#5e1e1a);--mute:light-dark(#7a5a55,#d8b2ab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 30%,var(--bg) 0 55%,var(--bg2));background-attachment:fixed;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px 0;max-width:640px;margin:0 auto}
+header h1{flex:1;margin:0;font:400 30px/1.05 "Lilita One",system-ui,sans-serif;letter-spacing:.5px}
+header h1 a{color:inherit;text-decoration:none}
+main{max-width:640px;margin:0 auto;padding:8px 16px 32px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--mus);outline-offset:3px}
+.big{display:block;width:100%;max-width:420px;margin:0 auto;padding:16px 24px;background:var(--mus);color:#3a1a00;font:400 26px/1 "Lilita One",system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 6px 0 #c48a00,0 14px 24px rgba(0,0,0,.25);transition:transform .08s,box-shadow .08s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c48a00,0 6px 12px rgba(0,0,0,.25)}
+.big:disabled{opacity:.6;cursor:default}
+.ghost{display:block;margin:16px auto 0;padding:10px 22px;background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7);font-weight:800}
+.ghost:active{background:rgba(255,255,255,.15)}
+.stage{position:relative;width:min(100%,520px,62vh);aspect-ratio:1;margin:10px auto 22px}
+.rim{position:absolute;inset:0;border-radius:50%;background:#3a0a08;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 6px var(--mus)}
+.bulbs{position:absolute;inset:0}
+.bulbs i{position:absolute;width:3.2%;aspect-ratio:1;border-radius:50%;background:#fff6c8;box-shadow:0 0 8px #ffe680;transform:translate(-50%,-50%)}
+.bulbs.on i:nth-child(odd){background:#ffb000;box-shadow:none}
+canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
+.hub{position:absolute;left:50%;top:50%;width:16%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--mus) 45%,#c48a00);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.pin{position:absolute;left:50%;top:-1%;width:13%;transform-origin:50% 25%;transform:translateX(-50%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));z-index:2}
+.pin.tick{animation:tick .12s ease-out}
+@keyframes tick{40%{transform:translateX(-50%) rotate(-18deg)}}
+.empty{position:absolute;inset:18%;display:grid;place-items:center;text-align:center;color:#fff;font-weight:800;z-index:1}
+.note{text-align:center;color:rgba(255,255,255,.85);font-size:14px;margin:12px 0 0}
+/* result */
+.res{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(30,4,3,.6);z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
+.res.show{opacity:1;pointer-events:auto}
+.res .box{width:min(100%,400px);background:var(--card);color:var(--cardink);border-radius:24px;padding:26px 22px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);transform:scale(.85);transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+.res.show .box{transform:none}
+.res p{margin:0;color:var(--mute);font-weight:700}
+.res h2{margin:8px 0 20px;font:400 clamp(30px,9vw,44px)/1.05 "Lilita One",system-ui,sans-serif;color:light-dark(#c8231b,#ffc531);overflow-wrap:anywhere}
+.res .row{display:flex;gap:10px}
+.res .row button{flex:1;padding:12px;font-weight:800}
+.res .again{background:var(--mus);color:#3a1a00}
+.res .ok{background:light-dark(#f3e5e2,#4a1714);color:var(--cardink)}
+/* manage */
+.panel{background:var(--card);color:var(--cardink);border-radius:22px;padding:18px;box-shadow:0 14px 34px rgba(0,0,0,.25)}
+.panel h2{margin:0 0 4px;font:400 28px/1.1 "Lilita One",system-ui,sans-serif}
+.panel .sub{margin:0 0 14px;color:var(--mute);font-size:15px}
+form{display:flex;gap:8px}
+input{flex:1;font:inherit;font-size:16px;padding:10px 14px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:light-dark(#fff,#1c0505);color:var(--cardink)}
+form button{padding:0 20px;background:var(--teal);color:#fff;font-weight:800}
+.err{min-height:20px;margin:6px 2px 4px;color:light-dark(#b81d16,#ff8f86);font-size:14px;font-weight:700}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+li .dot{flex:none;width:14px;height:14px;border-radius:50%}
+li span{flex:1;font-weight:700;overflow-wrap:anywhere}
+li button{flex:none;width:44px;background:transparent;color:var(--mute);font-size:24px;line-height:1}
+li button:active{background:var(--line)}
+.count{margin:14px 2px 0;color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;background:#24100e;color:#fff;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .25s;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast button{padding:0 16px;background:var(--mus);color:#3a1a00;font-weight:800;flex:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="#">Dinner Roulette</a></h1>
+  <claude-header></claude-header>
+</header>
+
+<main id="home">
+  <div class="stage">
+    <div class="rim"></div>
+    <div class="bulbs" id="bulbs"></div>
+    <canvas id="wheel" aria-label="Wheel of restaurants" role="img"></canvas>
+    <div class="hub"></div>
+    <svg class="pin" id="pin" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 52 3 16a17 17 0 1 1 34 0Z" fill="#fff" stroke="#3a0a08" stroke-width="3"/><circle cx="20" cy="17" r="6" fill="#d7261e"/></svg>
+    <div class="empty" id="empty">Loading your restaurants…</div>
+  </div>
+  <button class="big" id="spin" disabled>Spin the wheel</button>
+  <button class="ghost" id="toManage">Manage restaurants</button>
+  <p class="note" id="local" hidden>Saved on this device only right now.</p>
+</main>
+
+<main id="manage" hidden>
+  <div class="panel">
+    <h2>Restaurants</h2>
+    <p class="sub">Everything here goes on the wheel.</p>
+    <form id="addForm" autocomplete="off">
+      <input id="newName" maxlength="40" placeholder="Add a restaurant" aria-label="Restaurant name" enterkeyhint="done">
+      <button type="submit">Add</button>
+    </form>
+    <div class="err" id="err" role="status"></div>
+    <ul id="list"></ul>
+    <p class="count" id="count"></p>
+  </div>
+  <button class="ghost" id="toWheel">Back to the wheel</button>
+</main>
+
+<div class="res" id="res" role="dialog" aria-modal="true" aria-labelledby="pick">
+  <div class="box">
+    <p>Tonight you're eating at</p>
+    <h2 id="pick"></h2>
+    <div class="row"><button class="ok" id="ok">Done</button><button class="again" id="again">Spin again</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const COLORS = ['#ffc531','#ffffff','#0d7f88','#ff7a3d','#3a0a08','#f6a6b2'];
+const INK    = ['#3a1a00','#3a0a08','#ffffff','#3a0a08','#ffc531','#3a0a08'];
+const LKEY = 'dinner-roulette-list';
+let items = [];        // [{id,name,added}]
+let db = null, col = null, useLocal = false, loaded = false;
+let rot = 0, spinning = false;
+
+/* ---------- routing ---------- */
+function route(){
+  const m = location.hash === '#manage';
+  $('home').hidden = m; $('manage').hidden = !m;
+  if (m) setTimeout(()=>$('newName').focus({preventScroll:true}), 50); else draw();
+}
+addEventListener('hashchange', route);
+$('toManage').onclick = () => { location.hash = 'manage'; };
+$('toWheel').onclick = () => { location.hash = ''; };
+
+/* ---------- bulbs ---------- */
+const bulbs = $('bulbs');
+bulbs.innerHTML = Array.from({length:20},(_,i)=>{const a=i/20*2*Math.PI;return `<i style="left:${50+46.8*Math.sin(a)}%;top:${50-46.8*Math.cos(a)}%"></i>`}).join('');
+let bulbT = setInterval(()=>bulbs.classList.toggle('on'), 700);
+
+/* ---------- wheel ---------- */
+const cv = $('wheel'), ctx = cv.getContext('2d');
+function colorsFor(i, n){
+  let k = i % COLORS.length;
+  if (n > 1 && i === n-1 && k === 0) k = 2; // avoid same colour meeting at the seam
+  return k;
+}
+function fit(text, max){
+  if (ctx.measureText(text).width <= max) return text;
+  while (text.length > 1 && ctx.measureText(text+'…').width > max) text = text.slice(0,-1);
+  return text.trimEnd()+'…';
+}
+function draw(){
+  const size = cv.clientWidth; if (!size) return;
+  const dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(size*dpr)) { cv.width = cv.height = Math.round(size*dpr); }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const r = size/2, n = items.length;
+  ctx.clearRect(0,0,size,size);
+  ctx.save(); ctx.translate(r,r); ctx.rotate(rot*Math.PI/180);
+  if (!n){ ctx.fillStyle='#5c1410'; ctx.beginPath(); ctx.arc(0,0,r,0,2*Math.PI); ctx.fill(); ctx.restore(); return; }
+  const a = 2*Math.PI/n;
+  const fs = Math.max(11, Math.min(22, r*0.1, r*a*0.55));
+  ctx.font = `800 ${fs}px Nunito, system-ui, sans-serif`;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  for (let i=0;i<n;i++){
+    const s = -Math.PI/2 + i*a, k = colorsFor(i,n);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r,s,s+a); ctx.closePath();
+    ctx.fillStyle = COLORS[k]; ctx.fill();
+    ctx.strokeStyle='rgba(58,10,8,.35)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.save(); ctx.rotate(s+a/2); ctx.fillStyle = INK[k];
+    ctx.fillText(fit(items[i].name, r*0.7), r*0.9, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+new ResizeObserver(draw).observe(cv);
+document.fonts?.ready.then(draw);
+
+function render(){
+  const n = items.length;
+  $('empty').hidden = loaded && n > 0;
+  if (loaded && !n) $('empty').innerHTML = 'No restaurants yet.<br>Tap Manage restaurants to add some.';
+  $('spin').disabled = !loaded || n < 1 || spinning;
+  draw();
+  $('list').innerHTML = items.map((it,i)=>`<li><i class="dot" style="background:${COLORS[colorsFor(i,n)]};box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)"></i><span>${esc(it.name)}</span><button data-id="${esc(it.id)}" aria-label="Remove ${esc(it.name)}">×</button></li>`).join('');
+  $('count').textContent = n ? `${n} restaurant${n>1?'s':''} on the wheel` : 'Nothing on the wheel yet.';
+  $('local').hidden = !useLocal;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ---------- spin ---------- */
+function rand(){ const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0]/2**32; }
+const pin = $('pin');
+function spin(){
+  const n = items.length; if (!n || spinning) return;
+  spinning = true; render(); hideRes();
+  const pickI = Math.floor(rand()*n), a = 360/n;
+  const center = pickI*a + a/2 + (rand()-.5)*a*0.7;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = rot;
+  const base = ((start % 360) + 360) % 360;
+  const target = start - base + 360*(reduce?1:6 + Math.floor(rand()*3)) + (360 - center);
+  const dur = reduce ? 700 : 5200 + rand()*900;
+  const t0 = performance.now();
+  let lastSlice = Math.floor(((360 - base) % 360)/a);
+  clearInterval(bulbT); bulbT = setInterval(()=>bulbs.classList.toggle('on'), 110);
+  const ease = t => 1 - (1-t)**4;
+  function frame(now){
+    const t = Math.min(1,(now-t0)/dur);
+    rot = start + (target-start)*ease(t);
+    draw();
+    const at = Math.floor((((360 - rot) % 360) + 360) % 360 / a);
+    if (at !== lastSlice){ lastSlice = at; pin.classList.remove('tick'); void pin.offsetWidth; pin.classList.add('tick'); }
+    if (t < 1) requestAnimationFrame(frame);
+    else {
+      rot = target % 360; spinning = false;
+      clearInterval(bulbT); bulbT = setInterval(()=>bulbs.classList.toggle('on'), 700);
+      try{ navigator.vibrate?.(40); }catch(e){}
+      showRes(items[pickI].name); render();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function showRes(name){ $('pick').textContent = name; $('res').classList.add('show'); $('again').focus({preventScroll:true}); }
+function hideRes(){ $('res').classList.remove('show'); }
+$('spin').onclick = spin;
+$('again').onclick = spin;
+$('ok').onclick = () => { hideRes(); $('spin').focus({preventScroll:true}); };
+$('res').onclick = e => { if (e.target.id === 'res') hideRes(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') hideRes(); });
+
+/* ---------- storage ---------- */
+function newId(){ return 'r' + Date.now().toString(36) + Math.floor(rand()*1e6).toString(36); }
+function saveLocal(){ try{ localStorage.setItem(LKEY, JSON.stringify(items)); }catch(e){} }
+function loadLocal(){
+  try{ items = JSON.parse(localStorage.getItem(LKEY)||'[]').filter(x=>x&&x.name); }catch(e){ items = []; }
+  useLocal = true; loaded = true; render();
+}
+async function addItem(name){
+  const it = {id:newId(), name, added:Date.now()};
+  if (useLocal){ items.push(it); saveLocal(); render(); return; }
+  await col.doc(it.id).set({name:it.name, added:it.added});
+}
+async function removeItem(id){
+  const it = items.find(x=>x.id===id); if (!it) return;
+  if (useLocal){ items = items.filter(x=>x.id!==id); saveLocal(); render(); }
+  else await col.doc(id).delete();
+  toast(`Removed ${it.name}`, async () => {
+    if (useLocal){ items.push(it); items.sort((x,y)=>x.added-y.added); saveLocal(); render(); }
+    else await col.doc(it.id).set({name:it.name, added:it.added});
+  });
+}
+
+$('addForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = $('newName'), name = inp.value.replace(/\s+/g,' ').trim();
+  $('err').textContent = '';
+  if (!name) return;
+  if (!loaded){ $('err').textContent = 'Still loading your list, one sec…'; return; }
+  if (items.some(x=>x.name.toLowerCase()===name.toLowerCase())){ $('err').textContent = `${name} is already on the wheel.`; return; }
+  inp.value = '';
+  try{ await addItem(name); }catch(err){ inp.value = name; $('err').textContent = "Couldn't save that. Try again."; }
+  inp.focus({preventScroll:true});
+});
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  try{ await removeItem(b.dataset.id); }catch(err){ $('err').textContent = "Couldn't remove that. Try again."; }
+});
+
+let toastT, undoFn;
+function toast(msg, fn){
+  $('toastMsg').textContent = msg; undoFn = fn;
+  $('toast').classList.add('show'); clearTimeout(toastT);
+  toastT = setTimeout(()=>$('toast').classList.remove('show'), 5000);
+}
+$('undo').onclick = async () => { $('toast').classList.remove('show'); const f = undoFn; undoFn = null; try{ await f?.(); }catch(e){} };
+
+/* ---------- boot ---------- */
+route(); render();
+const timer = setTimeout(()=>{ if (!loaded) loadLocal(); }, 10000);
+(async () => {
+  try{ db = await window.claude?.use?.('db'); }catch(e){ db = null; }
+  if (!db){ clearTimeout(timer); if (!loaded) loadLocal(); return; }
+  col = db.collection('restaurants');
+  col.orderBy('added').onSnapshot(snap => {
+    clearTimeout(timer);
+    if (useLocal) return;
+    items = snap.docs.map(d => { const v = d.data(); return {id:d.id, name:String(v.name||''), added:+v.added||0}; }).filter(x=>x.name);
+    loaded = true; if (!spinning) render();
+  }, err => { clearTimeout(timer); if (!loaded) loadLocal(); });
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
