@@ -62,7 +62,7 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
 .places .sub{margin:4px 0 14px;color:rgba(255,255,255,.85);font-size:15px}
 .places ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .places a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 16px;border-radius:14px;background:var(--card);color:var(--cardink);font-weight:800;text-decoration:none;overflow-wrap:anywhere}
-.places a::after{content:"Map \2197";flex:none;font-size:14px;font-weight:700;color:light-dark(#0a5f66,#9be3ea)}
+.places a::after{content:"Order \2197";flex:none;font-size:14px;font-weight:700;color:light-dark(#0a5f66,#9be3ea)}
 .places a:active{opacity:.85}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -87,7 +87,7 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
 
   <section class="places" aria-labelledby="placesT">
     <h2 id="placesT">All the places</h2>
-    <p class="sub" id="placesSub">Tap one to see it on Google Maps.</p>
+    <p class="sub" id="placesSub">Tap one to open it on Uber Eats.</p>
     <ul id="places"></ul>
   </section>
 </main>
@@ -96,7 +96,7 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
   <div class="box">
     <p>Tonight you're eating at</p>
     <h2 id="pick"></h2>
-    <a class="maps" id="maps" href="#" target="_blank" rel="noopener" hidden>Not sure? See it on Google Maps</a>
+    <a class="maps" id="maps" href="#" target="_blank" rel="noopener" hidden>Not sure? See it on Uber Eats</a>
     <div class="row"><button class="ok" id="ok">Done</button><button class="again" id="again">Spin again</button></div>
   </div>
 </div>
@@ -161,9 +161,9 @@ function render(){
   $('spin').disabled = !loaded || n < 1 || spinning;
   draw();
   const sorted = [...items].sort((a,b) => a.name.localeCompare(b.name));
-  $('places').replaceChildren(...sorted.filter(it => it.maps.startsWith('https://www.google.com/maps/')).map(it => {
+  $('places').replaceChildren(...sorted.filter(it => it.link.startsWith('https://www.ubereats.com/')).map(it => {
     const li = document.createElement('li'), a = document.createElement('a');
-    a.href = it.maps; a.target = '_blank'; a.rel = 'noopener'; a.textContent = it.name;
+    a.href = it.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = it.name;
     li.append(a); return li;
   }));
   $('placesT').parentElement.hidden = !n;
@@ -204,7 +204,7 @@ function spin(){
 }
 function showRes(it){
   $('pick').textContent = it.name;
-  const m = $('maps'); m.hidden = !it.maps.startsWith('https://www.google.com/maps/'); if (!m.hidden) m.href = it.maps;
+  const m = $('maps'); m.hidden = !it.link.startsWith('https://www.ubereats.com/'); if (!m.hidden) m.href = it.link;
   $('res').classList.add('show'); $('again').focus({preventScroll:true});
 }
 function hideRes(){ $('res').classList.remove('show'); }
@@ -218,7 +218,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') hideRes(); });
 async function load(){
   try{
     const r = await fetch('/api/restaurants'); if (!r.ok) throw new Error(r.status);
-    items = (await r.json()).filter(x => x && x.name).map(x => ({id:String(x.id), name:String(x.name), maps:String(x.maps||'')}));
+    items = (await r.json()).filter(x => x && x.name).map(x => ({id:String(x.id), name:String(x.name), link:String(x.link||'')}));
     loaded = true; render();
   }catch(e){
     loaded = true; render();

@@ -1,6 +1,7 @@
 // Dinner Roulette (all-restaurants): static wheel page + /api/restaurants,
 // which is built from data/restaurants-40.txt at deploy time (no storage, nothing editable).
 import raw from '../../data/restaurants-40.txt';
+import ubereats from '../../data/restaurants-ubereats.txt';
 
 // "Panera Bread (570 Universal Drive) (15)"  ->  "Panera Bread"
 // Drops the trailing travel time, any (parenthetical) address or town,
@@ -15,19 +16,12 @@ function clean(line) {
     .trim();
 }
 
-// Google Maps search for the place, using the name plus the address/town from the data file
-// ("Panera Bread (570 Universal Drive) (15)" -> "Panera Bread 570 Universal Drive CT").
-function mapsUrl(line) {
-  let q = line
-    .replace(/\s*\(\d+\)\s*$/, '')    // travel time
-    .replace(/\s+-\s+\d+$/, '')         // store number, e.g. " - 4071"
-    .replace(/[()]/g, ' ')
-    .replace(/\s+-\s+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!/\bct$/i.test(q)) q += ' CT';
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
-}
+// Uber Eats store links (plain store pages: no delivery address or tracking in the URL;
+// Uber Eats uses whatever address is saved on the orderer's account). Format: "Name | url".
+const links = new Map(
+  ubereats.split(/\r?\n/).map(l => l.split(' | ')).filter(p => p.length === 2).map(([n, u]) => [n.trim(), u.trim()])
+);
+const searchUrl = name => 'https://www.ubereats.com/search?q=' + encodeURIComponent(name);
 
 const seen = new Set();
 const list = [];
@@ -35,7 +29,7 @@ for (const line of raw.split(/\r?\n/)) {
   const name = clean(line);
   if (!name || seen.has(name)) continue;
   seen.add(name);
-  list.push({ id: 'r' + list.length, name, maps: mapsUrl(line) });
+  list.push({ id: 'r' + list.length, name, link: links.get(name) || searchUrl(name) });
 }
 
 export default {
