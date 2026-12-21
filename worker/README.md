@@ -13,4 +13,4 @@ Deploy (needs a free Cloudflare account):
 
 It prints a `https://dinner-roulette.<you>.workers.dev` link. The first visit shows
 a starter list; after that, whatever is added or removed is saved for everyone.
-Adding or removing restaurants needs a password (set as `PASSWORD` in `src/index.js`). Limits: 100 restaurants, 40 characters each.
+Limits: 100 restaurants, 40 characters each.
