@@ -55,25 +55,6 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
 .res .row button{flex:1;padding:12px;font-weight:800}
 .res .again{background:var(--mus);color:#3a1a00}
 .res .ok{background:light-dark(#f3e5e2,#4a1714);color:var(--cardink)}
-/* manage */
-.panel{background:var(--card);color:var(--cardink);border-radius:22px;padding:18px;box-shadow:0 14px 34px rgba(0,0,0,.25)}
-.panel h2{margin:0 0 4px;font:400 28px/1.1 "Lilita One",system-ui,sans-serif}
-.panel .sub{margin:0 0 14px;color:var(--mute);font-size:15px}
-form{display:flex;gap:8px}
-input{flex:1;font:inherit;font-size:16px;padding:10px 14px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:light-dark(#fff,#1c0505);color:var(--cardink)}
-form button{padding:0 20px;background:var(--teal);color:#fff;font-weight:800}
-.err{min-height:20px;margin:6px 2px 4px;color:light-dark(#b81d16,#ff8f86);font-size:14px;font-weight:700}
-ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
-li .dot{flex:none;width:14px;height:14px;border-radius:50%}
-li span{flex:1;font-weight:700;overflow-wrap:anywhere}
-li button{flex:none;width:44px;background:transparent;color:var(--mute);font-size:24px;line-height:1}
-li button:active{background:var(--line)}
-.count{margin:14px 2px 0;color:var(--mute);font-size:14px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;background:#24100e;color:#fff;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .25s;z-index:20;max-width:calc(100% - 32px)}
-.toast.show{transform:translate(-50%,0)}
-.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.toast button{padding:0 16px;background:var(--mus);color:#3a1a00;font-weight:800;flex:none}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -93,23 +74,7 @@ li button:active{background:var(--line)}
     <div class="empty" id="empty">Loading your restaurants…</div>
   </div>
   <button class="big" id="spin" disabled>Spin the wheel</button>
-  <button class="ghost" id="toManage">Manage restaurants</button>
   <p class="note" id="local" hidden></p>
-</main>
-
-<main id="manage" hidden>
-  <div class="panel">
-    <h2>Restaurants</h2>
-    <p class="sub">Everything here goes on the wheel.</p>
-    <form id="addForm" autocomplete="off">
-      <input id="newName" maxlength="40" placeholder="Add a restaurant" aria-label="Restaurant name" enterkeyhint="done">
-      <button type="submit">Add</button>
-    </form>
-    <div class="err" id="err" role="status"></div>
-    <ul id="list"></ul>
-    <p class="count" id="count"></p>
-  </div>
-  <button class="ghost" id="toWheel">Back to the wheel</button>
 </main>
 
 <div class="res" id="res" role="dialog" aria-modal="true" aria-labelledby="pick">
@@ -120,26 +85,14 @@ li button:active{background:var(--line)}
   </div>
 </div>
 
-<div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
-
 <script>
 {
 const $ = id => document.getElementById(id);
 const COLORS = ['#ffc531','#ffffff','#0d7f88','#ff7a3d','#3a0a08','#f6a6b2'];
 const INK    = ['#3a1a00','#3a0a08','#ffffff','#3a0a08','#ffc531','#3a0a08'];
-let items = [];        // [{id,name,added}]
+let items = [];        // [{id,name}]
 let loaded = false;
 let rot = 0, spinning = false;
-
-/* ---------- routing ---------- */
-function route(){
-  const m = location.hash === '#manage';
-  $('home').hidden = m; $('manage').hidden = !m;
-  if (m) setTimeout(()=>$('newName').focus({preventScroll:true}), 50); else draw();
-}
-addEventListener('hashchange', route);
-$('toManage').onclick = () => { location.hash = 'manage'; };
-$('toWheel').onclick = () => { location.hash = ''; };
 
 /* ---------- bulbs ---------- */
 const bulbs = $('bulbs');
@@ -168,7 +121,7 @@ function draw(){
   ctx.save(); ctx.translate(r,r); ctx.rotate(rot*Math.PI/180);
   if (!n){ ctx.fillStyle='#5c1410'; ctx.beginPath(); ctx.arc(0,0,r,0,2*Math.PI); ctx.fill(); ctx.restore(); return; }
   const a = 2*Math.PI/n;
-  const fs = Math.max(11, Math.min(22, r*0.1, r*a*0.55));
+  const fs = Math.max(11, Math.min(22, r*0.1, r*a*0.5));
   ctx.font = `800 ${fs}px Nunito, system-ui, sans-serif`;
   ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
   for (let i=0;i<n;i++){
@@ -177,7 +130,7 @@ function draw(){
     ctx.fillStyle = COLORS[k]; ctx.fill();
     ctx.strokeStyle='rgba(58,10,8,.35)'; ctx.lineWidth=1.5; ctx.stroke();
     ctx.save(); ctx.rotate(s+a/2); ctx.fillStyle = INK[k];
-    ctx.fillText(fit(items[i].name, r*0.7), r*0.9, 0);
+    ctx.fillText(fit(items[i].name, r*0.62), r*0.92, 0);
     ctx.restore();
   }
   ctx.restore();
@@ -188,13 +141,10 @@ document.fonts?.ready.then(draw);
 function render(){
   const n = items.length;
   $('empty').hidden = loaded && n > 0;
-  if (loaded && !n) $('empty').innerHTML = 'No restaurants yet.<br>Tap Manage restaurants to add some.';
+  if (loaded && !n) $('empty').textContent = 'No restaurants found.';
   $('spin').disabled = !loaded || n < 1 || spinning;
   draw();
-  $('list').innerHTML = items.map((it,i)=>`<li><i class="dot" style="background:${COLORS[colorsFor(i,n)]};box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)"></i><span>${esc(it.name)}</span><button data-id="${esc(it.id)}" aria-label="Remove ${esc(it.name)}">×</button></li>`).join('');
-  $('count').textContent = n ? `${n} restaurant${n>1?'s':''} on the wheel` : 'Nothing on the wheel yet.';
 }
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 /* ---------- spin ---------- */
 function rand(){ const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0]/2**32; }
@@ -237,54 +187,20 @@ $('ok').onclick = () => { hideRes(); $('spin').focus({preventScroll:true}); };
 $('res').onclick = e => { if (e.target.id === 'res') hideRes(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') hideRes(); });
 
-/* ---------- storage (Worker API) ---------- */
-async function api(method, path, body){
-  const r = await fetch('/api/restaurants' + path, {method, headers: body ? {'content-type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
-  if (!r.ok) throw new Error(await r.text());
-  return r.json();
-}
-function setItems(list){
-  items = (Array.isArray(list) ? list : []).filter(x => x && x.name).map(x => ({id:String(x.id), name:String(x.name), added:+x.added||0}));
-  loaded = true; if (!spinning) render();
-}
+/* ---------- data (served by the Worker from data/restaurants-40.txt) ---------- */
 async function load(){
-  try{ setItems(await api('GET','')); $('local').hidden = true; }
-  catch(e){ if (!loaded){ loaded = true; render(); } $('local').textContent = "Couldn't reach the server. Pull to refresh."; $('local').hidden = false; }
+  try{
+    const r = await fetch('/api/restaurants'); if (!r.ok) throw new Error(r.status);
+    items = (await r.json()).filter(x => x && x.name).map(x => ({id:String(x.id), name:String(x.name)}));
+    loaded = true; render();
+  }catch(e){
+    loaded = true; render();
+    $('local').textContent = "Couldn't load the restaurant list. Try refreshing."; $('local').hidden = false;
+  }
 }
-async function addItem(name){ setItems(await api('POST','', {name})); }
-async function removeItem(id){
-  const it = items.find(x=>x.id===id); if (!it) return;
-  setItems(await api('DELETE','/' + encodeURIComponent(id)));
-  toast(`Removed ${it.name}`, async () => setItems(await api('POST','', it)));
-}
-
-$('addForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const inp = $('newName'), name = inp.value.replace(/\s+/g,' ').trim();
-  $('err').textContent = '';
-  if (!name) return;
-  if (!loaded){ $('err').textContent = 'Still loading your list, one sec…'; return; }
-  if (items.some(x=>x.name.toLowerCase()===name.toLowerCase())){ $('err').textContent = `${name} is already on the wheel.`; return; }
-  inp.value = '';
-  try{ await addItem(name); }catch(err){ inp.value = name; $('err').textContent = "Couldn't save that. Try again."; }
-  inp.focus({preventScroll:true});
-});
-$('list').addEventListener('click', async e => {
-  const b = e.target.closest('button[data-id]'); if (!b) return;
-  try{ await removeItem(b.dataset.id); }catch(err){ $('err').textContent = "Couldn't remove that. Try again."; }
-});
-
-let toastT, undoFn;
-function toast(msg, fn){
-  $('toastMsg').textContent = msg; undoFn = fn;
-  $('toast').classList.add('show'); clearTimeout(toastT);
-  toastT = setTimeout(()=>$('toast').classList.remove('show'), 5000);
-}
-$('undo').onclick = async () => { $('toast').classList.remove('show'); const f = undoFn; undoFn = null; try{ await f?.(); }catch(e){} };
 
 /* ---------- boot ---------- */
-route(); render(); load();
-addEventListener('visibilitychange', () => { if (!document.hidden && !spinning) load(); });
+render(); load();
 }
 </script>
 </body>

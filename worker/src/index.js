@@ -1,49 +1,31 @@
-// Dinner Roulette: static page (from ./public) + a tiny list API backed by KV.
-const KEY = 'restaurants';
-const MAX_ITEMS = 100;   // keeps trolls from stuffing the list
-const MAX_NAME = 40;
+// Dinner Roulette (all-restaurants): static wheel page + /api/restaurants,
+// which is built from data/restaurants-40.txt at deploy time (no storage, nothing editable).
+import raw from '../../data/restaurants-40.txt';
 
-const SEED = [
-  'Millpond Gatherings', 'Cranky Coqui', 'Ugly Dumpling', "Jaya's Kitchen",
-  'Six One Nine Supper Club', 'Akatsuki', 'Transilvania Restaurant & Bar',
-  'Fair Haven Oyster Co.', 'Funju Noodle Bar', 'MiKro Depot', 'Shell & Bones Oyster Bar',
-].map((name, i) => ({ id: 'seed' + i, name, added: i + 1 }));
-
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-
-async function read(env) {
-  const raw = await env.LIST.get(KEY, 'json');
-  return raw ?? SEED;               // first visit: show the starter list
+// "Panera Bread (570 Universal Drive) (15)"  ->  "Panera Bread"
+// Drops the trailing travel time, any (parenthetical) address or town,
+// and a trailing " - street / town" tail.
+function clean(line) {
+  return line
+    .replace(/\s*\(\d+\)\s*$/, '')       // travel time in minutes
+    .replace(/\s*\([^)]*\)/g, '')         // (address), (town), (store number)
+    .replace(/\s+-\s+.*$/, '')            // " - 1658 Litchfield Turnpike", " - West Haven, CT"
+    .replace(/\s+CT$/, '')                // "Five Guys CT" left over from "... CT - 4071"
+    .replace(/\s+/g, ' ')
+    .trim();
 }
-const write = (env, list) => env.LIST.put(KEY, JSON.stringify(list));
+
+const names = [...new Set(raw.split(/\r?\n/).map(clean).filter(Boolean))];
+const list = names.map((name, i) => ({ id: 'r' + i, name }));
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/restaurants')) return env.ASSETS.fetch(req);
-
-    const id = decodeURIComponent(url.pathname.slice('/api/restaurants'.length).replace(/^\//, ''));
-    let list = await read(env);
-
-    if (req.method === 'GET') return json(list);
-
-    if (req.method === 'POST') {
-      let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
-      const name = String(body?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
-      if (!name) return json({ error: 'name required' }, 400);
-      if (list.some(r => r.name.toLowerCase() === name.toLowerCase())) return json(list);
-      if (list.length >= MAX_ITEMS) return json({ error: 'list is full' }, 400);
-      list.push({ id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, added: Date.now() });
-      await write(env, list);
-      return json(list);
+    if (url.pathname === '/api/restaurants' && req.method === 'GET') {
+      return new Response(JSON.stringify(list), {
+        headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+      });
     }
-
-    if (req.method === 'DELETE' && id) {
-      list = list.filter(r => r.id !== id);
-      await write(env, list);
-      return json(list);
-    }
-    return json({ error: 'not found' }, 404);
+    return env.ASSETS.fetch(req);
   },
 };
