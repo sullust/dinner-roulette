@@ -2,6 +2,7 @@
 const KEY = 'restaurants';
 const MAX_ITEMS = 100;   // keeps trolls from stuffing the list
 const MAX_NAME = 40;
+const PASSWORD = 'chrysler';   // gates adding/removing; visitors can still view and spin
 
 const SEED = [
   'Millpond Gatherings', 'Cranky Coqui', 'Ugly Dumpling', "Jaya's Kitchen",
@@ -21,7 +22,10 @@ const write = (env, list) => env.LIST.put(KEY, JSON.stringify(list));
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    const authed = req.headers.get('x-password') === PASSWORD;
+    if (url.pathname === '/api/auth') return authed ? json({ ok: true }) : json({ error: 'wrong password' }, 401);
     if (!url.pathname.startsWith('/api/restaurants')) return env.ASSETS.fetch(req);
+    if (req.method !== 'GET' && !authed) return json({ error: 'wrong password' }, 401);
 
     const id = decodeURIComponent(url.pathname.slice('/api/restaurants'.length).replace(/^\//, ''));
     let list = await read(env);
