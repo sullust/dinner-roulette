@@ -51,6 +51,8 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
 .res.show .box{transform:none}
 .res p{margin:0;color:var(--mute);font-weight:700}
 .res h2{margin:8px 0 20px;font:400 clamp(30px,9vw,44px)/1.05 "Lilita One",system-ui,sans-serif;color:light-dark(#c8231b,#ffc531);overflow-wrap:anywhere}
+.res .maps{display:block;margin:-6px 0 20px;padding:10px 12px;border-radius:14px;background:light-dark(#e3f3f4,#0f3a3e);color:light-dark(#0a5f66,#9be3ea);font-weight:800;text-decoration:none}
+.res .maps:active{opacity:.8}
 .res .row{display:flex;gap:10px}
 .res .row button{flex:1;padding:12px;font-weight:800}
 .res .again{background:var(--mus);color:#3a1a00}
@@ -81,6 +83,7 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
   <div class="box">
     <p>Tonight you're eating at</p>
     <h2 id="pick"></h2>
+    <a class="maps" id="maps" href="#" target="_blank" rel="noopener" hidden>Not sure? See it on Google Maps</a>
     <div class="row"><button class="ok" id="ok">Done</button><button class="again" id="again">Spin again</button></div>
   </div>
 </div>
@@ -174,12 +177,16 @@ function spin(){
       rot = target % 360; spinning = false;
       clearInterval(bulbT); bulbT = setInterval(()=>bulbs.classList.toggle('on'), 700);
       try{ navigator.vibrate?.(40); }catch(e){}
-      showRes(items[pickI].name); render();
+      showRes(items[pickI]); render();
     }
   }
   requestAnimationFrame(frame);
 }
-function showRes(name){ $('pick').textContent = name; $('res').classList.add('show'); $('again').focus({preventScroll:true}); }
+function showRes(it){
+  $('pick').textContent = it.name;
+  const m = $('maps'); m.hidden = !it.maps.startsWith('https://www.google.com/maps/'); if (!m.hidden) m.href = it.maps;
+  $('res').classList.add('show'); $('again').focus({preventScroll:true});
+}
 function hideRes(){ $('res').classList.remove('show'); }
 $('spin').onclick = spin;
 $('again').onclick = spin;
@@ -191,7 +198,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') hideRes(); });
 async function load(){
   try{
     const r = await fetch('/api/restaurants'); if (!r.ok) throw new Error(r.status);
-    items = (await r.json()).filter(x => x && x.name).map(x => ({id:String(x.id), name:String(x.name)}));
+    items = (await r.json()).filter(x => x && x.name).map(x => ({id:String(x.id), name:String(x.name), maps:String(x.maps||'')}));
     loaded = true; render();
   }catch(e){
     loaded = true; render();
