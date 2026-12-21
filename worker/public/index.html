@@ -57,6 +57,13 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
 .res .row button{flex:1;padding:12px;font-weight:800}
 .res .again{background:var(--mus);color:#3a1a00}
 .res .ok{background:light-dark(#f3e5e2,#4a1714);color:var(--cardink)}
+.places{margin-top:min(40vh,300px)}
+.places h2{margin:0;font:400 28px/1.1 "Lilita One",system-ui,sans-serif}
+.places .sub{margin:4px 0 14px;color:rgba(255,255,255,.85);font-size:15px}
+.places ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.places a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 16px;border-radius:14px;background:var(--card);color:var(--cardink);font-weight:800;text-decoration:none;overflow-wrap:anywhere}
+.places a::after{content:"Map \2197";flex:none;font-size:14px;font-weight:700;color:light-dark(#0a5f66,#9be3ea)}
+.places a:active{opacity:.85}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -77,6 +84,12 @@ canvas{position:absolute;inset:6.5%;width:87%;height:87%;border-radius:50%}
   </div>
   <button class="big" id="spin" disabled>Spin the wheel</button>
   <p class="note" id="local" hidden></p>
+
+  <section class="places" aria-labelledby="placesT">
+    <h2 id="placesT">All the places</h2>
+    <p class="sub" id="placesSub">Tap one to see it on Google Maps.</p>
+    <ul id="places"></ul>
+  </section>
 </main>
 
 <div class="res" id="res" role="dialog" aria-modal="true" aria-labelledby="pick">
@@ -147,6 +160,13 @@ function render(){
   if (loaded && !n) $('empty').textContent = 'No restaurants found.';
   $('spin').disabled = !loaded || n < 1 || spinning;
   draw();
+  const sorted = [...items].sort((a,b) => a.name.localeCompare(b.name));
+  $('places').replaceChildren(...sorted.filter(it => it.maps.startsWith('https://www.google.com/maps/')).map(it => {
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = it.maps; a.target = '_blank'; a.rel = 'noopener'; a.textContent = it.name;
+    li.append(a); return li;
+  }));
+  $('placesT').parentElement.hidden = !n;
 }
 
 /* ---------- spin ---------- */
